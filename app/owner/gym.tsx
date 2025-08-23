@@ -20,9 +20,9 @@ type Gym = {
   name: string;
   auth_user_id: string;
   description: string | null;
-  location: string | null;
-  website: string | null;
-  phone: string | null;
+  location: string;
+  website: string;
+  phone: string;
   banner_url: string | null;
   created_at: string;
 };
@@ -178,30 +178,31 @@ export default function GymScreen() {
       </View>
 
       {/* Botones de acción */}
-      <View
-        style={{
-          flexDirection: "row",
-          gap: 12,
-          marginTop: 16,
-          paddingHorizontal: 20,
-        }}
-      >
-        <ActionBtn
-          style={{ flex: 1 }}
-          icon="call-outline"
-          text="Llamar"
-          onPress={() => gym?.phone && Linking.openURL(`tel:${gym.phone}`)}
-        />
-        <ActionBtn
-          style={{ flex: 1 }}
-          icon="logo-whatsapp"
-          text="WhatsApp"
-          onPress={() =>
-            gym?.phone &&
-            Linking.openURL(`https://wa.me/${gym.phone.replace(/\s+/g, "")}`)
-          }
-        />
-      </View>
+      {gym?.phone && (
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 12,
+            marginTop: 16,
+            paddingHorizontal: 20,
+          }}
+        >
+          <ActionBtn
+            style={{ flex: 1 }}
+            icon="call-outline"
+            text="Llamar"
+            onPress={() => Linking.openURL(`tel:${gym.phone}`)}
+          />
+          <ActionBtn
+            style={{ flex: 1 }}
+            icon="logo-whatsapp"
+            text="WhatsApp"
+            onPress={() =>
+              Linking.openURL(`https://wa.me/${gym.phone.replace(/\s+/g, "")}`)
+            }
+          />
+        </View>
+      )}
 
       {/* Información en texto limpio */}
       <View style={{ paddingHorizontal: 20, marginTop: 28 }}>
@@ -217,34 +218,40 @@ export default function GymScreen() {
         </Text>
 
         {/* Descripción sin icono */}
-        <Text
-          style={{
-            color: "#d1d5db",
-            fontSize: 16,
-            lineHeight: 22,
-            marginBottom: 14,
-          }}
-        >
-          {gym?.description ?? "Sin descripción"}
-        </Text>
+        {gym?.description && (
+          <Text
+            style={{
+              color: "#d1d5db",
+              fontSize: 16,
+              lineHeight: 22,
+              marginBottom: 14,
+            }}
+          >
+            {gym.description}
+          </Text>
+        )}
 
         {/* Ubicación con icono (clicable, abre Maps) */}
-        <InfoRowIcon
-          icon="location-outline"
-          label="Ubicación"
-          value={gym?.location ?? "No disponible"}
-          onPress={() => gym?.location && openMaps(gym.location)}
-          clickable={!!gym?.location}
-        />
+        {gym?.location && (
+          <InfoRowIcon
+            icon="location-outline"
+            label="Ubicación"
+            value={gym.location}
+            onPress={() => openMaps(gym.location)}
+            clickable
+          />
+        )}
 
         {/* Web con icono (clicable, abre navegador) */}
-        <InfoRowIcon
-          icon="globe-outline"
-          label="Web"
-          value={gym?.website ?? "Sin sitio web"}
-          onPress={() => gym?.website && Linking.openURL(ensureHttp(gym.website))}
-          clickable={!!gym?.website}
-        />
+        {gym?.website && (
+          <InfoRowIcon
+            icon="globe-outline"
+            label="Web"
+            value={gym.website}
+            onPress={() => Linking.openURL(ensureHttp(gym.website))}
+            clickable
+          />
+        )}
       </View>
       
        {/* Foro */}
@@ -262,11 +269,17 @@ export default function GymScreen() {
         {sections.map((sec) => (
           <TouchableOpacity
             key={sec.id}
-            onPress={() =>
-              router.push(
-                `../forum/${sec.id}?name=${encodeURIComponent(sec.title)}`
-              )
-            }
+            onPress={async () => {
+              const { error, count } = await supabase
+                .from("forum_articles")
+                .select("id, title", { count: "exact", head: true })
+                .eq("section_id", sec.id);
+              if (!error && count && count > 0) {
+                router.push(
+                  `/owner/forum/${sec.id}?title=${encodeURIComponent(sec.title)}`
+                );
+              }
+            }}
             style={{
               flexDirection: "row",
               alignItems: "center",
