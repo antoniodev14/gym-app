@@ -314,7 +314,7 @@ export default function GymScreen() {
         onPress={logout}
         style={{
           position: "absolute",
-          top: 30,
+          top: 60,
           right: 20,
           backgroundColor: "rgba(17,24,39,0.7)",
           borderRadius: 20,
