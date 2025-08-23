@@ -27,24 +27,47 @@ type Gym = {
   created_at: string;
 };
 
+type ForumSection = {
+  id: string;
+  title: string;
+  gym_id: string;
+  description: string;
+  created_at: string;
+};
+
+
 const ensureHttp = (url: string) =>
   /^https?:\/\//i.test(url) ? url : `https://${url}`;
 
 export default function GymScreen() {
   const [gym, setGym] = useState<Gym | null>(null);
+  const [sections, setSections] = useState<ForumSection[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
+  const loadSections = async (gymId: string) => {
+    const { data, error } = await supabase
+      .from("forum_sections")
+      .select("id,title,description,gym_id,created_at")
+      .eq("gym_id", gymId)
+      .order("created_at", { ascending: false });
+    if (!error) setSections((data as ForumSection[]) ?? []);
+  };
+
   const load = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user }, } = await supabase.auth.getUser();
     if (!user) return;
     const { data, error } = await supabase
-      .from("gyms")
+      .from("gym")
       .select(
         "id,name,auth_user_id,description,location,website,phone,banner_url,created_at"
       )
       .eq("auth_user_id", user.id)
       .single();
-    if (!error) setGym(data as Gym);
+     if (!error && data) {
+      const g = data as Gym;
+      setGym(g);
+      await loadSections(g.id);
+    }
   };
 
   useEffect(() => {
@@ -223,6 +246,55 @@ export default function GymScreen() {
           clickable={!!gym?.website}
         />
       </View>
+      
+       {/* Foro */}
+      <View style={{ paddingHorizontal: 20, marginTop: 28 }}>
+        <Text
+          style={{
+            color: "#e5e7eb",
+            fontSize: 20,
+            fontWeight: "700",
+            marginBottom: 12,
+          }}
+        >
+          Foro
+        </Text>
+        {sections.map((sec) => (
+          <TouchableOpacity
+            key={sec.id}
+            onPress={() =>
+              router.push(
+                `../forum/${sec.id}?name=${encodeURIComponent(sec.title)}`
+              )
+            }
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              backgroundColor: "#111827",
+              borderRadius: 12,
+              padding: 16,
+              marginBottom: 12,
+              borderWidth: 1,
+              borderColor: "#1f2937",
+            }}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name="folder-open-outline"
+              size={20}
+              color="#60a5fa"
+              style={{ marginRight: 12 }}
+            />
+            <Text style={{ color: "#e5e7eb", fontSize: 16 }}>{sec.title}</Text>
+          </TouchableOpacity>
+        ))}
+        {sections.length === 0 && (
+          <Text style={{ color: "#9ca3af", fontSize: 14 }}>
+            Sin secciones disponibles
+          </Text>
+        )}
+      </View>
+
 
       {/* Logout arriba a la derecha */}
       <TouchableOpacity
